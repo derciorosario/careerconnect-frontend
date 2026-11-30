@@ -5,7 +5,7 @@ import { ccVerifyEmail, ccResendEmailOTP, uploadClient, ccGetRegistrationConfig 
 import logo from './assets/logo.png';
 import mainLogo from './assets/patners/main.png';
 
-const NotifyWithWhastapp = false;
+const NotifyWithWhastapp = true;
 
 // When true, mentees must wait for organizer approval (same flow as mentors).
 // Keep this in sync with MENTEE_REQUIRES_APPROVAL in the backend .env.

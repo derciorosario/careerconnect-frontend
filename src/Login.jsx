@@ -10,7 +10,7 @@ const FIELD_BASE = 'w-full font-normal text-base text-ink bg-surface border-2 bo
 import logo from './assets/logo.png';
 import mainLogo from './assets/patners/main.png';
 
-const NotifyWithWhastapp = false;
+const NotifyWithWhastapp = true;
 
 const notifyChannelsOr = NotifyWithWhastapp ? 'email ou WhatsApp' : 'email';
 const emailLabel = NotifyWithWhastapp ? 'Email ou WhatsApp' : 'Email';

@@ -332,7 +332,7 @@ export const ccGetOrganizerReports = () => client.get('/organizer/reports');
 export const ccGetTVData = (params) => client.get('/tv/', { params });
 
 // WHATSAPP BOT (external microservice)
-export const WHATSAPP_BOT_API = 'https://meucasamento-whatsapp-bot-api.derflash.com' //env == "dev" ? "http://localhost:3001" : "https://career-tecnicol-whatsapp.derflash.com";
+export const WHATSAPP_BOT_API = 'https://careerconnect-whatsapp-api.derflash.com' //env == "dev" ? "http://localhost:3001" : "https://career-tecnicol-whatsapp.derflash.com";
 
 const whatsappClient = axios.create({
   baseURL: WHATSAPP_BOT_API,

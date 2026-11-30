@@ -61,7 +61,7 @@ export const OrganizerConfig = ({ showToast }) => {
   };
 
   const fields = [
-    { key: 'areas', label: 'Áreas de interesse (mentorInterests / interesses)' },
+    { key: 'areas', label: 'Áreas de interesse (interesses)' },
     { key: 'goals', label: 'Objetivos (canHelpGoals / objetivo)' },
     { key: 'obstacles', label: 'Maior obstáculo na busca de emprego' },
     { key: 'support_types', label: 'Tipos de apoio' },

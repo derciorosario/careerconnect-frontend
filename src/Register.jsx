@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ccVerifyEmail, ccResendEmailOTP, uploadClient, ccGetRegistrationConfig } from './api/client';
+import { ccVerifyEmail, ccResendEmailOTP, uploadClient, ccGetRegistrationConfig, ccGetSessions } from './api/client';
 
 import logo from './assets/logo.png';
 import mainLogo from './assets/patners/main.png';
@@ -69,9 +69,10 @@ export default function Register() {
   const [form, setForm] = useState({
     name: '', email: '', phone: '', password: '', role: isMentor ? 'mentor' : 'mentee',
     level: '', course: '', institution: '', academicEducation: '', fieldOfStudy: '', interests: [], goal: '', pitch: '', jobObstacle: '',
-    jobTitle: '', company: '', sector: '', years: '', mentorInterests: [], canHelpGoals: [], supportType: '',
+    jobTitle: '', company: '', sector: '', years: '', canHelpGoals: [], supportType: '', sessionId: '',
     photo: '', photoFile: null, shareProfile: false, linkedin: '',
   });
+  const [sessions, setSessions] = useState([]);
   const [error, setError] = useState('');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
@@ -96,11 +97,23 @@ export default function Register() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    ccGetSessions({})
+      .then((resp) => {
+        if (cancelled) return;
+        setSessions(Array.isArray(resp.data?.sessions) ? resp.data.sessions : []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const setField = (k, v) => setForm((p) => ({ ...p, [k]: v }));
-  const toggleInterest = (arr, val) => setForm((p) => {
+  const toggleInterest = (arr, val, max) => setForm((p) => {
     const cur = p[arr] || [];
-    const next = cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val];
-    return { ...p, [arr]: next };
+    if (cur.includes(val)) return { ...p, [arr]: cur.filter((x) => x !== val) };
+    if (max && cur.length >= max) return p;
+    return { ...p, [arr]: [...cur, val] };
   });
 
   const handleScreen1 = (e) => {
@@ -129,7 +142,7 @@ export default function Register() {
       }
       if (form.pitch.length > 120) return setError('O pitch deve ter no máximo 120 caracteres.');
     } else {
-      if (!form.jobTitle || !form.company || !form.sector || form.mentorInterests.length === 0 || form.canHelpGoals.length === 0 || !form.supportType) {
+      if (!form.jobTitle || !form.company || !form.sector || form.canHelpGoals.length === 0 || !form.supportType || !form.sessionId) {
         return setError('Preencha todos os campos obrigatórios.');
       }
     }
@@ -155,7 +168,7 @@ export default function Register() {
       if (form.company) formData.append('company', form.company);
       if (form.sector) formData.append('sector', form.sector);
       if (form.years) formData.append('years', form.years);
-      formData.append('mentorInterests', JSON.stringify(form.mentorInterests));
+      if (form.sessionId) formData.append('sessionId', form.sessionId);
       formData.append('canHelpGoals', JSON.stringify(form.canHelpGoals));
       if (form.supportType) formData.append('supportType', form.supportType);
       if (form.photoFile) formData.append('photo', form.photoFile);
@@ -224,11 +237,11 @@ export default function Register() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-[.85rem] font-semibold">Nome completo *</label>
-            <input id="name" autoComplete="name" value={form.name} onChange={(e) => setField('name', e.target.value)} className={FIELD_BASE} />
+            <input id="name" autoComplete="name" value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="Ex.: João Silva" className={FIELD_BASE} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[.85rem] font-semibold">Email *</label>
-            <input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setField('email', e.target.value)} className={FIELD_BASE} />
+            <input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setField('email', e.target.value)} placeholder="Ex.: joao@email.com" className={FIELD_BASE} />
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -295,35 +308,32 @@ export default function Register() {
             <>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Cargo *</label>
-                <input value={form.jobTitle} onChange={(e) => setField('jobTitle', e.target.value)} className={FIELD_BASE} />
+                <input value={form.jobTitle} onChange={(e) => setField('jobTitle', e.target.value)} placeholder="Ex.: Engenheiro de Software" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Empresa *</label>
-                <input value={form.company} onChange={(e) => setField('company', e.target.value)} className={FIELD_BASE} />
+                <input value={form.company} onChange={(e) => setField('company', e.target.value)} placeholder="Ex.: Tecnicol" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Setor *</label>
-                <input value={form.sector} onChange={(e) => setField('sector', e.target.value)} className={FIELD_BASE} />
+                <input value={form.sector} onChange={(e) => setField('sector', e.target.value)} placeholder="Ex.: Tecnologia" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Anos de experiência *</label>
-                <input type="number" value={form.years} onChange={(e) => setField('years', e.target.value)} className={FIELD_BASE} />
+                <input type="number" value={form.years} onChange={(e) => setField('years', e.target.value)} placeholder="Ex.: 5" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[.85rem] font-semibold">Áreas em que ajuda (até 3) *</label>
-                <div className="flex flex-wrap gap-2 mt-1.5">
-                  {config.areas.map((a) => (
-                    <button key={a} type="button" onClick={() => toggleInterest('mentorInterests', a)} className={`rounded-full border px-3 py-1.5 text-[.85rem] font-medium transition ${form.mentorInterests.includes(a) ? 'bg-primary-500 border-primary-500 text-white' : 'border-line text-ink bg-surface'}`}>
-                      {a}
-                    </button>
-                  ))}
-                </div>
+                <label className="text-[.85rem] font-semibold">Área de Interesse *</label>
+                <select value={form.sessionId} onChange={(e) => setField('sessionId', e.target.value)} className={FIELD_BASE}>
+                  <option value="" disabled>Selecciona a sessão</option>
+                  {sessions.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+                </select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[.85rem] font-semibold">Objetivos em que pode ajudar *</label>
+                <label className="text-[.85rem] font-semibold">Objetivos em que pode ajudar (até 3) *</label>
                 <div className="flex flex-wrap gap-2 mt-1.5">
                   {config.goals.map((g) => (
-                    <button key={g} type="button" onClick={() => toggleInterest('canHelpGoals', g)} className={`rounded-full border px-3 py-1.5 text-[.85rem] font-medium transition ${form.canHelpGoals.includes(g) ? 'bg-primary-500 border-primary-500 text-white' : 'border-line text-ink bg-surface'}`}>
+                    <button key={g} type="button" onClick={() => toggleInterest('canHelpGoals', g, 3)} className={`rounded-full border px-3 py-1.5 text-[.85rem] font-medium transition ${form.canHelpGoals.includes(g) ? 'bg-primary-500 border-primary-500 text-white' : 'border-line text-ink bg-surface'}`}>
                       {g}
                     </button>
                   ))}
@@ -355,7 +365,7 @@ export default function Register() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Instituição *</label>
-                <input value={form.institution} onChange={(e) => setField('institution', e.target.value)} className={FIELD_BASE} />
+                <input value={form.institution} onChange={(e) => setField('institution', e.target.value)} placeholder="Ex.: Escola Técnica de Maputo" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Formação académica *</label>
@@ -366,13 +376,13 @@ export default function Register() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Área de formação</label>
-                <input value={form.fieldOfStudy} onChange={(e) => setField('fieldOfStudy', e.target.value)} placeholder="" className={FIELD_BASE} />
+                <input value={form.fieldOfStudy} onChange={(e) => setField('fieldOfStudy', e.target.value)} placeholder="Ex.: Contabilidade" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[.85rem] font-semibold">Áreas de interesse (até 3) *</label>
                 <div className="flex flex-wrap gap-2 mt-1.5">
                   {config.areas.map((a) => (
-                    <button key={a} type="button" onClick={() => toggleInterest('interests', a)} className={`rounded-full border px-3 py-1.5 text-[.85rem] font-medium transition ${form.interests.includes(a) ? 'bg-primary-500 border-primary-500 text-white' : 'border-line text-ink bg-surface'}`}>
+                    <button key={a} type="button" onClick={() => toggleInterest('interests', a, 3)} className={`rounded-full border px-3 py-1.5 text-[.85rem] font-medium transition ${form.interests.includes(a) ? 'bg-primary-500 border-primary-500 text-white' : 'border-line text-ink bg-surface'}`}>
                       {a}
                     </button>
                   ))}

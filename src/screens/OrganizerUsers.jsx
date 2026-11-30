@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ccGetAllUsers, ccGetRegistrationConfig, ccSetUserStatus, ccDeleteUser, uploadClient } from '../api/client';
+import { ccGetAllUsers, ccGetRegistrationConfig, ccSetUserStatus, ccDeleteUser, ccGetSessions, uploadClient } from '../api/client';
 import { Card, PersonRow, imgSrc, levelLabel } from '../ui';
 
 // Normalise text for accent-insensitive search: lowercase and strip diacritics
@@ -41,12 +41,14 @@ export const OrganizerUsers = ({ showToast }) => {
   const [landingOnly, setLandingOnly] = useState(false);
   const [actionId, setActionId] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [sessions, setSessions] = useState([]);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [uResp, cResp] = await Promise.all([ccGetAllUsers(), ccGetRegistrationConfig({})]);
+      const [uResp, cResp, sResp] = await Promise.all([ccGetAllUsers(), ccGetRegistrationConfig({}), ccGetSessions({})]);
       setUsers(uResp.data?.users || []);
+      setSessions(Array.isArray(sResp.data?.sessions) ? sResp.data.sessions.filter((s) => s.type === 'masterclass') : []);
       const c = cResp.data || {};
       setOpts({
         areas: Array.isArray(c.areas) ? c.areas : [],
@@ -98,6 +100,7 @@ export const OrganizerUsers = ({ showToast }) => {
       works: mp.works || '',
       interests: Array.isArray(mp.interests) ? mp.interests : [],
       can_help_goals: Array.isArray(mp.can_help_goals) ? mp.can_help_goals : [],
+      session_id: mp.session_id || '',
       level: mep.level ? levelLabel(mep.level) : '',
       course: mep.course || '',
       institution: mep.institution || '',
@@ -134,6 +137,7 @@ export const OrganizerUsers = ({ showToast }) => {
           show_on_landing: form.show_on_landing, initials: form.initials,
           biography: form.biography, works: form.works,
           interests: form.interests, can_help_goals: form.can_help_goals,
+          session_id: form.session_id || null,
         }));
       } else {
         fd.append('menteeProfile', JSON.stringify({
@@ -348,6 +352,13 @@ export const OrganizerUsers = ({ showToast }) => {
                   <div className="flex flex-wrap gap-2">
                     {opts.goals.map((g) => <Chip key={g} label={g} active={form.can_help_goals.includes(g)} onClick={() => toggle('can_help_goals', g)} />)}
                   </div>
+                </div>
+                <div className="mb-3">
+                  <label className="block text-[.78rem] font-semibold mb-1">Sessão (masterclass)</label>
+                  <select value={form.session_id} onChange={(e) => set('session_id', e.target.value)} className={FIELD}>
+                    <option value="">Selecciona...</option>
+                    {sessions.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+                  </select>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                   <div><label className="block text-[.76rem] font-semibold mb-1">Iniciais</label><input value={form.initials} onChange={(e) => set('initials', e.target.value)} className={FIELD} /></div>

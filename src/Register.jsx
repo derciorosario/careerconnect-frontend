@@ -102,7 +102,7 @@ export default function Register() {
     ccGetSessions({})
       .then((resp) => {
         if (cancelled) return;
-        setSessions(Array.isArray(resp.data?.sessions) ? resp.data.sessions : []);
+        setSessions(Array.isArray(resp.data?.sessions) ? resp.data.sessions.filter((s) => s.type === 'masterclass') : []);
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -237,11 +237,11 @@ export default function Register() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
             <label className="text-[.85rem] font-semibold">Nome completo *</label>
-            <input id="name" autoComplete="name" value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="Ex.: João Silva" className={FIELD_BASE} />
+            <input id="name" autoComplete="name" value={form.name} onChange={(e) => setField('name', e.target.value)} placeholder="" className={FIELD_BASE} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[.85rem] font-semibold">Email *</label>
-            <input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setField('email', e.target.value)} placeholder="Ex.: joao@email.com" className={FIELD_BASE} />
+            <input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setField('email', e.target.value)} placeholder="" className={FIELD_BASE} />
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -323,9 +323,9 @@ export default function Register() {
                 <input type="number" value={form.years} onChange={(e) => setField('years', e.target.value)} placeholder="Ex.: 5" className={FIELD_BASE} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[.85rem] font-semibold">Área de Interesse *</label>
+                <label className="text-[.85rem] font-semibold">Área de interesse *</label>
                 <select value={form.sessionId} onChange={(e) => setField('sessionId', e.target.value)} className={FIELD_BASE}>
-                  <option value="" disabled>Selecciona a sessão</option>
+                  <option value="" disabled>Selecciona a área de interesse</option>
                   {sessions.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
                 </select>
               </div>

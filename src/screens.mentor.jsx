@@ -203,8 +203,8 @@ export const MentorHome = ({ showToast }) => {
                       {time || '—'} {isBreak ? '· Intervalo' : '· Masterclass'}
                     </p>
                     <p className="text-[.9rem] font-bold whitespace-normal break-words">{s.title || (isBreak ? 'Intervalo' : 'Masterclass')}</p>
-                    {!isBreak && s.mentor?.name && (
-                      <p className="text-[.78rem] text-ink-muted">{s.mentor.name}{s.theme ? ` · ${s.theme}` : ''}</p>
+                    {!isBreak && (s.mentorProfiles || []).length > 0 && (
+                      <p className="text-[.78rem] text-ink-muted">{(s.mentorProfiles || []).map(mp => mp.user?.name).filter(Boolean).join(', ')}{s.theme ? ` · ${s.theme}` : ''}</p>
                     )}
                   </div>
                 </div>

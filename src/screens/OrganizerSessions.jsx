@@ -14,7 +14,7 @@ export const OrganizerSessions = ({ showToast }) => {
     order: 0,
     challenge: '',
     starts_at: '',
-    mentor_id: '',
+    mentor_ids: [],
   });
 
   useEffect(() => {
@@ -34,14 +34,18 @@ export const OrganizerSessions = ({ showToast }) => {
 
   const loadMentors = async () => {
     try {
-      const resp = await ccGetAllUsers({});
+      const resp = await ccGetAllUsers();
       const allUsers = resp.data?.users || [];
-      const mentorUsers = allUsers.filter(u => u.role === 'mentor');
-      setMentors(mentorUsers);
+      setMentors(allUsers.filter((u) => u.role === 'mentor'));
     } catch (err) {
       console.error('Failed to load mentors:', err);
     }
   };
+
+  const toggleMentor = (mentorId) => setFormData((p) => {
+    const cur = p.mentor_ids || [];
+    return { ...p, mentor_ids: cur.includes(mentorId) ? cur.filter((x) => x !== mentorId) : [...cur, mentorId] };
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -50,8 +54,8 @@ export const OrganizerSessions = ({ showToast }) => {
       const payload = {
         ...formData,
         order: Number(formData.order),
-        mentor_id: formData.mentor_id || null,
         starts_at: formData.starts_at || null,
+        mentor_ids: formData.type === 'masterclass' ? (formData.mentor_ids || []) : [],
       };
       if (editingSession) {
         await ccUpdateSession(editingSession.id, payload);
@@ -62,7 +66,7 @@ export const OrganizerSessions = ({ showToast }) => {
       }
       setShowForm(false);
       setEditingSession(null);
-      setFormData({ title: '', type: 'masterclass', order: 0, challenge: '', starts_at: '', mentor_id: '' });
+      setFormData({ title: '', type: 'masterclass', order: 0, challenge: '', starts_at: '', mentor_ids: [] });
       loadSessions();
     } catch (err) {
       showToast(err.response?.data?.message || 'Erro ao guardar sessão.');
@@ -79,7 +83,7 @@ export const OrganizerSessions = ({ showToast }) => {
       order: session.order,
       challenge: session.challenge || '',
       starts_at: session.starts_at ? new Date(session.starts_at).toISOString().slice(0, 16) : '',
-      mentor_id: session.mentor_id || '',
+      mentor_ids: (session.mentorProfiles || []).map((mp) => mp.user?.id).filter(Boolean),
     });
     setShowForm(true);
   };
@@ -98,7 +102,7 @@ export const OrganizerSessions = ({ showToast }) => {
   const handleCancel = () => {
     setShowForm(false);
     setEditingSession(null);
-    setFormData({ title: '', type: 'masterclass', order: 0, challenge: '', starts_at: '', mentor_id: '' });
+    setFormData({ title: '', type: 'masterclass', order: 0, challenge: '', starts_at: '', mentor_ids: [] });
   };
 
   const typeLabels = {
@@ -112,7 +116,7 @@ export const OrganizerSessions = ({ showToast }) => {
       <Card>
         <div className="flex items-center justify-between mb-3.5">
           <b>Sessões</b>
-          <button onClick={() => { setShowForm(true); setEditingSession(null); setFormData({ title: '', type: 'masterclass', order: 0, challenge: '', starts_at: '', mentor_id: '' }); }} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-primary-500 text-white">
+          <button onClick={() => { setShowForm(true); setEditingSession(null); setFormData({ title: '', type: 'masterclass', order: 0, challenge: '', starts_at: '', mentor_ids: [] }); }} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-primary-500 text-white">
             + Nova Sessão
           </button>
         </div>
@@ -139,18 +143,31 @@ export const OrganizerSessions = ({ showToast }) => {
                 <label className="block text-[.85rem] font-semibold mb-1.5">Início</label>
                 <input type="datetime-local" value={formData.starts_at} onChange={(e) => setFormData({ ...formData, starts_at: e.target.value })} className="w-full text-base bg-surface border-2 border-line rounded-[14px] px-3.5 py-3 focus:border-primary-500 focus:outline-none" />
               </div>
-              <div>
-                <label className="block text-[.85rem] font-semibold mb-1.5">Mentor</label>
-                <select value={formData.mentor_id} onChange={(e) => setFormData({ ...formData, mentor_id: e.target.value })} className="w-full text-base bg-surface border-2 border-line rounded-[14px] px-3.5 py-3 focus:border-primary-500 focus:outline-none">
-                  <option value="">-- Selecionar --</option>
-                  {mentors.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
-              </div>
             </div>
             <div>
               <label className="block text-[.85rem] font-semibold mb-1.5">Desafio / Descrição</label>
               <textarea value={formData.challenge} onChange={(e) => setFormData({ ...formData, challenge: e.target.value })} rows="3" className="w-full text-base bg-surface border-2 border-line rounded-[14px] px-3.5 py-3 focus:border-primary-500 focus:outline-none" maxLength={1000} />
             </div>
+            {formData.type === 'masterclass' && (
+              <div>
+                <label className="block text-[.85rem] font-semibold mb-1.5">Mentores</label>
+                <div className="flex flex-wrap gap-2">
+                  {mentors.map((m) => {
+                    const active = (formData.mentor_ids || []).includes(m.id);
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => toggleMentor(m.id)}
+                        className={`rounded-full border px-3 py-1.5 text-[.82rem] font-medium transition ${active ? 'bg-primary-500 border-primary-500 text-white' : 'border-line text-ink bg-surface'}`}
+                      >
+                        {m.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="flex gap-2.5 justify-end mt-2">
               <button type="button" onClick={handleCancel} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-surface2 text-ink">Cancelar</button>
               <button type="submit" disabled={loading} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-primary-500 text-white disabled:opacity-50">
@@ -185,7 +202,7 @@ export const OrganizerSessions = ({ showToast }) => {
                     </td>
                     <td className="py-[11px] px-2">{session.order}</td>
                     <td className="py-[11px] px-2 text-[.82rem] text-ink-muted">{session.starts_at ? new Date(session.starts_at).toLocaleString('pt-PT') : '–'}</td>
-                    <td className="py-[11px] px-2 text-[.82rem]">{session.mentor?.name || '–'}</td>
+                    <td className="py-[11px] px-2 text-[.82rem]">{(session.mentorProfiles || []).map(mp => mp.user?.name).filter(Boolean).join(', ') || '–'}</td>
                     <td className="py-[11px] px-2 text-right">
                       <div className="flex gap-2 justify-end">
                         <button onClick={() => handleEdit(session)} className="rounded-full font-bold text-[.72rem] h-[30px] px-3 bg-primary-500 text-white">Editar</button>
@@ -213,7 +230,7 @@ export const OrganizerSessions = ({ showToast }) => {
                 <div className="mt-1.5 text-[.78rem] text-ink-muted space-y-0.5">
                   <div>Ordem: <span className="text-ink font-semibold">{session.order}</span></div>
                   <div>Início: {session.starts_at ? new Date(session.starts_at).toLocaleString('pt-PT') : '–'}</div>
-                  <div>Mentor: {session.mentor?.name || '–'}</div>
+                  <div>Mentor: {(session.mentorProfiles || []).map(mp => mp.user?.name).filter(Boolean).join(', ') || '–'}</div>
                 </div>
                 <div className="flex gap-2 mt-2.5">
                   <button onClick={() => handleEdit(session)} className="flex-1 rounded-full font-bold text-[.76rem] h-9 bg-primary-500 text-white">Editar</button>

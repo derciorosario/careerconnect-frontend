@@ -513,7 +513,7 @@ export function CareerConnectApp({ initialRole }) {
     const activeOrgTab = ORGANIZER_TABS.find((t) => t.key === activeTab) ? activeTab : 'live';
     switch (activeOrgTab) {
       case 'live':
-        return <OrganizerLive {...common} phaseLabel={phaseLabel} secondsLeft={secondsLeft} currentRound={currentRound} roundsPerBreak={roundsPerBreak} isPaused={isPaused} isRehearsal={isRehearsal} setIsRehearsal={setIsRehearsal} setSecondsLeft={setSecondsLeft} setIsPaused={setIsPaused} advanceRound={advanceRound} handlePause={handlePause} restartSimulation={restartSimulation} onRoundMinutesSaved={handleRoundMinutesSaved} primaryLabel={primaryLabel} primaryAction={primaryAction} />;
+        return <OrganizerLive {...common} phaseLabel={phaseLabel} secondsLeft={secondsLeft} currentRound={currentRound} currentBreak={currentBreak} maxBreak={maxBreak} roundsPerBreak={roundsPerBreak} isPaused={isPaused} isRehearsal={isRehearsal} setIsRehearsal={setIsRehearsal} setSecondsLeft={setSecondsLeft} setIsPaused={setIsPaused} advanceRound={advanceRound} handlePause={handlePause} restartSimulation={restartSimulation} onRoundMinutesSaved={handleRoundMinutesSaved} primaryLabel={primaryLabel} primaryAction={primaryAction} />;
       case 'events':
         return <OrganizerEvents {...common} />;
       case 'reg':

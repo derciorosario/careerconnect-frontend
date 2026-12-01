@@ -71,7 +71,7 @@ const MENTORS = [
 
 // ── ORGANIZER LIVE ───────────────────────────
 export const OrganizerLive = ({
-  phaseLabel, secondsLeft, currentRound, roundsPerBreak = 4, isPaused, isRehearsal,
+  phaseLabel, secondsLeft, currentRound, currentBreak = 0, maxBreak = 0, roundsPerBreak = 4, isPaused, isRehearsal,
   setIsRehearsal, setSecondsLeft, setIsPaused, showToast,
   advanceRound, handlePause, restartSimulation, onRoundMinutesSaved,
   primaryLabel, primaryAction,
@@ -143,7 +143,9 @@ export const OrganizerLive = ({
       const byId = {};
       (usersResp.data?.users || []).forEach((u) => { byId[u.id] = u; });
       setUsersById(byId);
-      setBreakSessions((sessResp.data?.sessions || []).filter((s) => s.type === 'break'));
+      setBreakSessions((sessResp.data?.sessions || [])
+        .filter((s) => s.type === 'break')
+        .sort((a, b) => (a.starts_at ? new Date(a.starts_at) : 0) - (b.starts_at ? new Date(b.starts_at) : 0)));
     } catch (err) {
       console.error('Failed to load organizer live data:', err);
     }
@@ -189,6 +191,13 @@ export const OrganizerLive = ({
   const hasMatches = orderedRounds.some((r) => Array.isArray(r.matches) && r.matches.length > 0);
   const notStarted = currentRound === 0;
   const startBlocked = notStarted && !hasMatches;
+
+  // The "next break" is the first break whose number is greater than the one
+  // currently running (currentBreak). Falls back to the first break before start.
+  const nextBreakNo = currentBreak > 0 ? currentBreak + 1 : 1;
+  const nextBreak = breakSessions.find((s, i) => i + 1 === nextBreakNo)
+    || breakSessions.find((s, i) => i + 1 > currentBreak)
+    || null;
 
   const handleStartClick = () => {
     if (startBlocked) {
@@ -286,10 +295,10 @@ export const OrganizerLive = ({
         </Card>
       </div>
 
-      {breakSessions.length > 0 && (
+      {nextBreak && (
         <Card>
           <div className="flex items-center justify-between mb-3.5">
-            <b>Intervalos</b>
+            <b>Próximo intervalo</b>
             {breakSessions.length > 1 && (
               <button
                 onClick={() => setExpandedSessions((v) => !v)}
@@ -299,14 +308,16 @@ export const OrganizerLive = ({
               </button>
             )}
           </div>
-          {(expandedSessions ? breakSessions : breakSessions.slice(0, 1)).map((sess, sessIndex) => {
+          {(expandedSessions ? breakSessions : [nextBreak]).map((sess) => {
+            const idx = breakSessions.findIndex((s) => (s.id ?? s.title) === (sess.id ?? sess.title));
+            const breakNo = idx >= 0 ? idx + 1 : 1;
             const timeLabel = sess.starts_at
               ? new Date(sess.starts_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
               : '';
             return (
-              <div key={sess.id ?? sessIndex} className="rounded-[12px] border border-line p-3 mb-2 last:mb-0">
+              <div key={sess.id ?? sess.title} className="rounded-[12px] border border-line p-3 mb-2 last:mb-0">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[.72rem] font-bold text-primary-500 uppercase tracking-wide">Intervalo{expandedSessions ? ` ${sessIndex + 1}` : ''}</span>
+                  <span className="text-[.72rem] font-bold text-primary-500 uppercase tracking-wide">Intervalo {breakNo}</span>
                   {timeLabel && <span className="text-[.72rem] text-ink-muted">{timeLabel}</span>}
                 </div>
                 <p className="text-[.9rem] font-semibold break-words">{sess.title}</p>

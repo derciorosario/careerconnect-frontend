@@ -295,10 +295,10 @@ export const OrganizerLive = ({
         </Card>
       </div>
 
-      {nextBreak && (
+      {breakSessions.length > 0 && (
         <Card>
           <div className="flex items-center justify-between mb-3.5">
-            <b>Próximo intervalo</b>
+            <b>{nextBreak ? 'Próximo intervalo' : 'Intervalos'}</b>
             {breakSessions.length > 1 && (
               <button
                 onClick={() => setExpandedSessions((v) => !v)}
@@ -308,7 +308,7 @@ export const OrganizerLive = ({
               </button>
             )}
           </div>
-          {(expandedSessions ? breakSessions : [nextBreak]).map((sess) => {
+          {(expandedSessions ? breakSessions : (nextBreak ? [nextBreak] : [])).map((sess) => {
             const idx = breakSessions.findIndex((s) => (s.id ?? s.title) === (sess.id ?? sess.title));
             const breakNo = idx >= 0 ? idx + 1 : 1;
             const timeLabel = sess.starts_at
@@ -325,6 +325,9 @@ export const OrganizerLive = ({
               </div>
             );
           })}
+          {!expandedSessions && !nextBreak && (
+            <p className="text-[.85rem] text-ink-muted">Sem próximos intervalos.</p>
+          )}
         </Card>
       )}
 

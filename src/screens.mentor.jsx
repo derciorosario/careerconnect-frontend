@@ -320,7 +320,7 @@ export const MentorLive = ({ currentRound, roundsPerBreak = 4, secondsLeft, phas
 
   const scheduleCard = (
     <Card>
-      <div className="flex items-center justify-between mb-3.5"><b>Os meus mentorandos em todas as rondas</b></div>
+      <div className="flex items-center justify-between mb-3.5"><b>Os meus mentorados em todas as rondas</b></div>
       {allMatches.length === 0 ? (
         <p className="text-[.85rem] text-ink-muted">Ainda sem atribuições. O organizador irá gerar os pares.</p>
       ) : (
@@ -339,7 +339,7 @@ export const MentorLive = ({ currentRound, roundsPerBreak = 4, secondsLeft, phas
                     {m.mentees.map((x) => x.name || 'Mentorado').join(', ')}
                   </p>
                 ) : (
-                  <p className="text-[.85rem] text-ink-muted">Sem mentorandos</p>
+                  <p className="text-[.85rem] text-ink-muted">Sem mentorados</p>
                 )}
               </div>
             </div>

@@ -9,7 +9,7 @@ import {
 } from './data';
 import {
   ccGetOrganizerDashboard, ccGetOrganizerRegistrations, ccApproveMentor,
-  ccGetOrganizerRounds, ccGetOrganizerReports, ccGetAnnouncements,
+  ccGetOrganizerRounds, ccGetOrganizerReports, ccGetAnnouncements, ccGetSessions,
   ccCreateAnnouncement, ccGetQuestions, ccGetPolls, ccGetBadges,
   ccGetProfile, ccUpdateProfile, ccGetRegistrationConfig, uploadClient,
   ccCheckIn, ccCancelCheckIn, ccWalkIn,
@@ -84,6 +84,8 @@ export const OrganizerLive = ({
   const [maxMentees, setMaxMentees] = useState(3);
   const [savingMax, setSavingMax] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [breakSessions, setBreakSessions] = useState([]);
+  const [expandedSessions, setExpandedSessions] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -120,7 +122,7 @@ export const OrganizerLive = ({
     setSavingMax(true);
     try {
       await ccConfigureEvent({ max_mentees_per_mentor: Number(maxMentees) });
-      showToast('Máximo de mentorandos por mentor atualizado.');
+      showToast('Máximo de mentorados por mentor atualizado.');
     } catch (err) {
       showToast(err.response?.data?.message || 'Erro ao guardar máximo.');
     } finally {
@@ -130,16 +132,18 @@ export const OrganizerLive = ({
 
   const loadRounds = async () => {
     try {
-      const [roundResp, annResp, usersResp] = await Promise.all([
+      const [roundResp, annResp, usersResp, sessResp] = await Promise.all([
         ccGetOrganizerRounds(),
         ccGetAnnouncements({}),
         ccGetAllUsers(),
+        ccGetSessions({}),
       ]);
       setRounds(roundResp.data?.rounds || []);
       setAnnouncements(annResp.data?.announcements || []);
       const byId = {};
       (usersResp.data?.users || []).forEach((u) => { byId[u.id] = u; });
       setUsersById(byId);
+      setBreakSessions((sessResp.data?.sessions || []).filter((s) => s.type === 'break'));
     } catch (err) {
       console.error('Failed to load organizer live data:', err);
     }
@@ -258,7 +262,7 @@ export const OrganizerLive = ({
               </button>
             </div>
             <div className="flex items-center gap-2.5 max-md:flex-wrap max-md:pt-6">
-              <label className="text-[.85rem] font-semibold whitespace-nowrap">Máx. mentorandos / mentor</label>
+              <label className="text-[.85rem] font-semibold whitespace-nowrap">Máx. mentorados / mentor</label>
               <input
                 type="number"
                 min="1"
@@ -282,6 +286,37 @@ export const OrganizerLive = ({
         </Card>
       </div>
 
+      {breakSessions.length > 0 && (
+        <Card>
+          <div className="flex items-center justify-between mb-3.5">
+            <b>Intervalos</b>
+            {breakSessions.length > 1 && (
+              <button
+                onClick={() => setExpandedSessions((v) => !v)}
+                className="rounded-full font-bold text-[.78rem] h-9 px-3.5 bg-surface2 text-ink"
+              >
+                {expandedSessions ? 'Mostrar menos' : `Mostrar todos (${breakSessions.length})`}
+              </button>
+            )}
+          </div>
+          {(expandedSessions ? breakSessions : breakSessions.slice(0, 1)).map((sess, sessIndex) => {
+            const timeLabel = sess.starts_at
+              ? new Date(sess.starts_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+              : '';
+            return (
+              <div key={sess.id ?? sessIndex} className="rounded-[12px] border border-line p-3 mb-2 last:mb-0">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[.72rem] font-bold text-primary-500 uppercase tracking-wide">Intervalo{expandedSessions ? ` ${sessIndex + 1}` : ''}</span>
+                  {timeLabel && <span className="text-[.72rem] text-ink-muted">{timeLabel}</span>}
+                </div>
+                <p className="text-[.9rem] font-semibold break-words">{sess.title}</p>
+                {sess.theme && <p className="text-[.82rem] text-ink-muted break-words">{sess.theme}</p>}
+              </div>
+            );
+          })}
+        </Card>
+      )}
+
       {orderedRounds.length === 0 && (
         <Card><p className="text-[.85rem] text-ink-muted">Sem rondas. Cria rondas primeiro para gerar os pares.</p></Card>
       )}
@@ -301,7 +336,7 @@ export const OrganizerLive = ({
                   <tr>
                     <th className="text-left text-[.76rem] uppercase tracking-wide text-ink-muted font-semibold py-[11px] px-2 border-b border-line">Mesa</th>
                     <th className="text-left text-[.76rem] uppercase tracking-wide text-ink-muted font-semibold py-[11px] px-2 border-b border-line">Mentor</th>
-                    <th className="text-left text-[.76rem] uppercase tracking-wide text-ink-muted font-semibold py-[11px] px-2 border-b border-line">Mentorandos</th>
+                    <th className="text-left text-[.76rem] uppercase tracking-wide text-ink-muted font-semibold py-[11px] px-2 border-b border-line">Mentorados</th>
                     <th className="text-left text-[.76rem] uppercase tracking-wide text-ink-muted font-semibold py-[11px] px-2 border-b border-line">Compat.</th>
                   </tr>
                 </thead>
@@ -314,7 +349,7 @@ export const OrganizerLive = ({
                         <tr key={match.table_no != null ? `t-${match.table_no}` : (match.id || matchIndex)} className="border-b border-line last:border-0">
                           <td className="py-[11px] px-2"><b>{match.table_no || matchIndex + 1}</b></td>
                           <td className="py-[11px] px-2">{match.mentor?.name || '–'}</td>
-                          <td className="py-[11px] px-2 text-[.82rem]"><b>{menteeIds.length}</b> {menteeIds.length === 1 ? 'mentorando' : 'mentorandos'}{menteeNames && <span className="block text-ink-muted text-[.78rem] break-words">{menteeNames}</span>}</td>
+                          <td className="py-[11px] px-2 text-[.82rem]"><b>{menteeIds.length}</b> {menteeIds.length === 1 ? 'mentorado' : 'mentorados'}{menteeNames && <span className="block text-ink-muted text-[.78rem] break-words">{menteeNames}</span>}</td>
                           <td className="py-[11px] px-2">{menteeIds.length > 0 ? `${match.score || 85}%` : '–'}</td>
                         </tr>
                       );
@@ -337,7 +372,7 @@ export const OrganizerLive = ({
                         <span className="text-[.72rem] font-bold text-primary-500">{menteeIds.length > 0 ? `${match.score || 85}%` : '–'}</span>
                       </div>
                       <div className="mt-1 text-[.9rem] font-semibold break-words">{match.mentor?.name || '–'}</div>
-                      <div className="text-[.82rem] text-ink-muted break-words"><b className="text-ink">{menteeIds.length}</b> {menteeIds.length === 1 ? 'mentorando' : 'mentorandos'}{menteeNames ? ` · ${menteeNames}` : ''}</div>
+                      <div className="text-[.82rem] text-ink-muted break-words"><b className="text-ink">{menteeIds.length}</b> {menteeIds.length === 1 ? 'mentorado' : 'mentorados'}{menteeNames ? ` · ${menteeNames}` : ''}</div>
                     </div>
                   );
                 })
@@ -1954,11 +1989,15 @@ export const OrganizerShell = ({ activeTab, setActiveTab, announcements, setRole
          </div>
         <button onClick={() => { setStoredToken(null); localStorage.removeItem('refresh_token'); localStorage.removeItem('userRole'); setRole(null); window.location.href = '/entrar'; }} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-surface2 text-ink">Sair</button>
       </div>
+
+
+      {/*display announcements*/}
       {announcements.length > 0 && (
         <div className="bg-gradient-to-br from-primary-500 to-primary-400 text-white px-4 py-3 rounded-2xl mb-3.5 font-semibold text-[.88rem] shadow-md">
           {announcements[announcements.length - 1]}
         </div>
       )}
+
       <div className={isLeftMenu ? 'md:flex md:items-start md:gap-6' : ''}>
         <div className={`flex gap-1 bg-surface-soft p-1 rounded-full mb-5 overflow-x-auto ${isLeftMenu ? 'md:flex-col md:rounded-2xl md:mb-0 md:w-48 md:shrink-0 md:sticky md:top-4 md:overflow-visible' : ''}`}>
           {ORGANIZER_TABS.map((tab) => (

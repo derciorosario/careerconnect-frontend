@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 import { ccGetSessions, ccCreateSession, ccUpdateSession, ccDeleteSession, ccGetAllUsers } from '../api/client';
 import { Card } from '../ui';
+
+const toDate = (value) => (value ? new Date(value) : null);
+const toIsoOrNull = (date) => (date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString() : null);
 
 export const OrganizerSessions = ({ showToast }) => {
   const [sessions, setSessions] = useState([]);
@@ -54,7 +59,7 @@ export const OrganizerSessions = ({ showToast }) => {
       const payload = {
         ...formData,
         order: Number(formData.order),
-        starts_at: formData.starts_at || null,
+        starts_at: toIsoOrNull(formData.starts_at),
         mentor_ids: formData.type === 'masterclass' ? (formData.mentor_ids || []) : [],
       };
       if (editingSession) {
@@ -82,7 +87,7 @@ export const OrganizerSessions = ({ showToast }) => {
       type: session.type,
       order: session.order,
       challenge: session.challenge || '',
-      starts_at: session.starts_at ? new Date(session.starts_at).toISOString().slice(0, 16) : '',
+      starts_at: toDate(session.starts_at),
       mentor_ids: (session.mentorProfiles || []).map((mp) => mp.user?.id).filter(Boolean),
     });
     setShowForm(true);
@@ -141,7 +146,17 @@ export const OrganizerSessions = ({ showToast }) => {
               </div>
               <div>
                 <label className="block text-[.85rem] font-semibold mb-1.5">Início</label>
-                <input type="datetime-local" value={formData.starts_at} onChange={(e) => setFormData({ ...formData, starts_at: e.target.value })} className="w-full text-base bg-surface border-2 border-line rounded-[14px] px-3.5 py-3 focus:border-primary-500 focus:outline-none" />
+                <DatePicker
+                  selected={toDate(formData.starts_at)}
+                  onChange={(date) => setFormData({ ...formData, starts_at: date })}
+                  showTimeSelect
+                  timeIntervals={15}
+                  dateFormat="dd/MM/yyyy HH:mm"
+                  timeFormat="HH:mm"
+                  placeholderText="Data e hora"
+                  className="w-full text-base text-white bg-surface border-2 border-line rounded-[14px] px-3.5 py-3 focus:border-primary-500 focus:outline-none"
+                  wrapperClassName="w-full"
+                />
               </div>
             </div>
             <div>

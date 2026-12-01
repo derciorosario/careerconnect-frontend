@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 import * as XLSX from 'xlsx';
 import { Html5Qrcode } from 'html5-qrcode';
 import { jsPDF } from 'jspdf';
@@ -1677,8 +1679,8 @@ export const TvScreen = ({ announcements, phaseLabel, currentRound, roundsPerBre
 // ── ORGANIZER EVENTS (CRUD) ──────────────────
 const EMPTY_EVENT = {
   name: '',
-  starts_at: '',
-  ends_at: '',
+  starts_at: null,
+  ends_at: null,
   venue: '',
   map_url: '',
   capacity: 100,
@@ -1710,12 +1712,10 @@ export const OrganizerEvents = ({ showToast }) => {
     }
   };
 
-  const toLocalInput = (value) => {
-    if (!value) return '';
+  const toDate = (value) => {
+    if (!value) return null;
     const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return '';
-    const offset = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+    return Number.isNaN(d.getTime()) ? null : d;
   };
 
   const openCreate = () => {
@@ -1728,8 +1728,8 @@ export const OrganizerEvents = ({ showToast }) => {
     setEditingEvent(event);
     setFormData({
       name: event.name || '',
-      starts_at: toLocalInput(event.starts_at),
-      ends_at: toLocalInput(event.ends_at),
+      starts_at: toDate(event.starts_at),
+      ends_at: toDate(event.ends_at),
       venue: event.venue || '',
       map_url: event.map_url || '',
       capacity: event.capacity != null ? event.capacity : 100,
@@ -1759,8 +1759,8 @@ export const OrganizerEvents = ({ showToast }) => {
         rounds_per_break: Number(formData.rounds_per_break),
         warn_seconds: Number(formData.warn_seconds),
         tables_count: Number(formData.tables_count),
-        starts_at: formData.starts_at ? new Date(formData.starts_at).toISOString() : null,
-        ends_at: formData.ends_at ? new Date(formData.ends_at).toISOString() : null,
+        starts_at: formData.starts_at instanceof Date ? formData.starts_at.toISOString() : (formData.starts_at || null),
+        ends_at: formData.ends_at instanceof Date ? formData.ends_at.toISOString() : (formData.ends_at || null),
       };
       if (editingEvent) {
         await ccUpdateEvent(editingEvent.id, payload);
@@ -1819,11 +1819,33 @@ export const OrganizerEvents = ({ showToast }) => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={labelCls}>Início</label>
-                <input type="datetime-local" value={formData.starts_at} onChange={(e) => setFormData({ ...formData, starts_at: e.target.value })} className={inputCls} required />
+                <DatePicker
+                  selected={toDate(formData.starts_at)}
+                  onChange={(date) => setFormData({ ...formData, starts_at: date })}
+                  showTimeSelect
+                  timeIntervals={15}
+                  dateFormat="dd/MM/yyyy HH:mm"
+                  timeFormat="HH:mm"
+                  placeholderText="Selecciona data e hora"
+                  className={`${inputCls} text-white`}
+                  wrapperClassName="w-full"
+                  required
+                />
               </div>
               <div>
                 <label className={labelCls}>Fim</label>
-                <input type="datetime-local" value={formData.ends_at} onChange={(e) => setFormData({ ...formData, ends_at: e.target.value })} className={inputCls} required />
+                <DatePicker
+                  selected={toDate(formData.ends_at)}
+                  onChange={(date) => setFormData({ ...formData, ends_at: date })}
+                  showTimeSelect
+                  timeIntervals={15}
+                  dateFormat="dd/MM/yyyy HH:mm"
+                  timeFormat="HH:mm"
+                  placeholderText="Selecciona data e hora"
+                  className={`${inputCls} text-white`}
+                  wrapperClassName="w-full"
+                  required
+                />
               </div>
             </div>
             <div>

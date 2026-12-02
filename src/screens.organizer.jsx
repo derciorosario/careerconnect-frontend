@@ -798,6 +798,11 @@ export const OrganizerReg = ({ showToast }) => {
                   : `Mentor · ${r.user?.mentorProfile?.company || '-'}`}
                 photoUrl={r.user?.photo_url}
               />
+              {!r.user?.emailVerified && (
+                <span className="rounded-full font-bold text-[.68rem] h-6 px-2.5 bg-amber-500/15 text-amber-600 whitespace-nowrap shrink-0">
+                  Email não verificado
+                </span>
+              )}
               <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
                 <p className="text-[.75rem] text-ink-muted whitespace-nowrap">
                   {r.created_at ? new Date(r.created_at).toLocaleString('pt-PT') : '–'}
@@ -867,6 +872,11 @@ export const OrganizerReg = ({ showToast }) => {
             <div className="flex items-center gap-2">
               <Avatar name={reg.user?.name || 'Participante'} photoUrl={reg.user?.photo_url} />
               <span className="whitespace-nowrap text-[.82rem]">{reg.user?.name || '–'}</span>
+              {!reg.user?.emailVerified && (
+                <span className="rounded-full font-bold text-[.66rem] h-5 px-2 bg-amber-500/15 text-amber-600 whitespace-nowrap">
+                  Email não verificado
+                </span>
+              )}
             </div>
           </td>
           <td className="py-[11px] px-2 text-ink-muted text-[.85rem]">{reg.user?.role === 'mentor' ? 'Mentor' : 'Mentorado'}</td>

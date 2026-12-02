@@ -254,6 +254,9 @@ export const OrganizerUsers = ({ showToast }) => {
                 {u.is_active === false && (
                   <span className="rounded-full px-2.5 py-[3px] text-[.68rem] font-bold bg-red-500 text-white">Desactivado</span>
                 )}
+                {!u.emailVerified && (
+                  <span className="rounded-full px-2.5 py-[3px] text-[.68rem] font-bold bg-amber-500/15 text-amber-600">Email não verificado</span>
+                )}
                 {u.role === 'mentor' && u.mentorProfile?.show_on_landing && (
                   <span className="rounded-full px-2.5 py-[3px] text-[.68rem] font-bold bg-primary-500 text-white">Landing</span>
                 )}

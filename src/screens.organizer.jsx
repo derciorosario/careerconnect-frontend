@@ -404,6 +404,22 @@ export const OrganizerLive = ({
 
 
 // ── REGISTRATION DETAILS DIALOG ────────────────
+const ConfirmDialog = ({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', onConfirm, onCancel }) => (
+  <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onCancel}>
+    <div className="bg-surface rounded-[24px] p-6 w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="flex justify-between items-start gap-3 mb-3">
+        <h3 className="text-[1.05rem] font-extrabold min-w-0 break-words">{title}</h3>
+        <button onClick={onCancel} className="shrink-0 w-8 h-8 rounded-full bg-surface2 text-ink flex items-center justify-center hover:bg-primary-500 hover:text-white transition">✕</button>
+      </div>
+      <p className="text-[.88rem] text-ink-muted mb-5">{message}</p>
+      <div className="flex justify-end gap-2.5">
+        <button onClick={onCancel} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-surface2 text-ink">{cancelLabel}</button>
+        <button onClick={onConfirm} className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-primary-500 text-white">{confirmLabel}</button>
+      </div>
+    </div>
+  </div>
+);
+
 const RegistrationDetailsDialog = ({ reg, onClose }) => {
   const user = reg?.user || {};
   const isMentor = user.role === 'mentor';
@@ -510,6 +526,7 @@ export const OrganizerReg = ({ showToast }) => {
   const [certEnabled, setCertEnabled] = useState(false);
   const [certSaving, setCertSaving] = useState(false);
   const [certNotifying, setCertNotifying] = useState(false);
+  const [confirm, setConfirm] = useState(null); // { title, message, onConfirm }
 
   const qrScannerRef = useRef(null);
   const handledRef = useRef(false);          // prevents duplicate decode callbacks
@@ -642,24 +659,44 @@ export const OrganizerReg = ({ showToast }) => {
     normalizeSearch(reg.user?.name).includes(normalizeSearch(search))
   );
 
-  const handleCheckIn = async (reg) => {
+  const performCheckIn = async (reg) => {
     if (!reg) return;
     setActionLoading((p) => ({ ...p, [reg.id]: true }));
     try {
-      if (reg.status === 'present') {
-        await ccCancelCheckIn({ registration_id: reg.id });
-        setRegistrations((prev) => prev.map((r) => (r.id === reg.id ? { ...r, status: 'cancelled' } : r)));
-        showToast('Check-in cancelado.');
-      } else {
-        await ccCheckIn({ user_id: reg.user_id });
-        setRegistrations((prev) => prev.map((r) => (r.id === reg.id ? { ...r, status: 'present' } : r)));
-        showToast('Check-in efetuado.');
-      }
+      await ccCheckIn({ user_id: reg.user_id });
+      setRegistrations((prev) => prev.map((r) => (r.id === reg.id ? { ...r, status: 'present' } : r)));
+      showToast('Check-in efetuado.');
     } catch (err) {
       showToast(err.response?.data?.message || 'Erro no check-in.');
     } finally {
       setActionLoading((p) => { const { [reg.id]: _, ...rest } = p; return rest; });
     }
+  };
+
+  const handleCheckIn = async (reg) => {
+    if (!reg) return;
+    if (reg.status === 'present') {
+      setActionLoading((p) => ({ ...p, [reg.id]: true }));
+      try {
+        await ccCancelCheckIn({ registration_id: reg.id });
+        setRegistrations((prev) => prev.map((r) => (r.id === reg.id ? { ...r, status: 'cancelled' } : r)));
+        showToast('Check-in cancelado.');
+      } catch (err) {
+        showToast(err.response?.data?.message || 'Erro no check-in.');
+      } finally {
+        setActionLoading((p) => { const { [reg.id]: _, ...rest } = p; return rest; });
+      }
+      return;
+    }
+    if (!reg.user?.emailVerified) {
+      setConfirm({
+        title: 'Email não verificado',
+        message: `${reg.user?.name || 'Este utilizador'} ainda não verificou o email. Fazer check-in mesmo assim?`,
+        onConfirm: () => { setConfirm(null); performCheckIn(reg); },
+      });
+      return;
+    }
+    await performCheckIn(reg);
   };
 
   const handleWalkIn = async () => {
@@ -810,13 +847,24 @@ export const OrganizerReg = ({ showToast }) => {
                 <button
                   onClick={async (e) => {
                     e.stopPropagation();
-                    try {
-                      await ccApproveMentor({ mentor_id: r.user_id, action: 'approve' });
-                      setPendingApprovals((prev) => prev.filter((x) => x.id !== r.id));
-                      showToast('Candidatura aprovada.');
-                    } catch (err) {
-                      showToast(err.response?.data?.message || 'Erro ao aprovar.');
+                    const approve = async () => {
+                      try {
+                        await ccApproveMentor({ mentor_id: r.user_id, action: 'approve' });
+                        setPendingApprovals((prev) => prev.filter((x) => x.id !== r.id));
+                        showToast('Candidatura aprovada.');
+                      } catch (err) {
+                        showToast(err.response?.data?.message || 'Erro ao aprovar.');
+                      }
+                    };
+                    if (!r.user?.emailVerified) {
+                      setConfirm({
+                        title: 'Email não verificado',
+                        message: `${r.user?.name || 'Este utilizador'} ainda não verificou o email. Aprovar mesmo assim?`,
+                        onConfirm: () => { setConfirm(null); approve(); },
+                      });
+                      return;
                     }
+                    await approve();
                   }}
                   className="rounded-full font-bold text-[.82rem] h-10 px-4 bg-primary-500 text-white"
                 >
@@ -917,6 +965,14 @@ export const OrganizerReg = ({ showToast }) => {
       {scanning && renderScanner()}
       {selectedReg && (
         <RegistrationDetailsDialog reg={selectedReg} onClose={() => setSelectedReg(null)} />
+      )}
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          message={confirm.message}
+          onConfirm={confirm.onConfirm}
+          onCancel={() => setConfirm(null)}
+        />
       )}
     </>
   );

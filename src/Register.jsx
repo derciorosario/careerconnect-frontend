@@ -511,7 +511,7 @@ export default function Register() {
             className={`${BTN_BASE} w-full py-3`}
             disabled={loading}
           >
-            {loading ? 'A processar...' : isSuccess ? 'Aceder à plataforma' : 'Entender'}
+            {loading ? 'A processar...' : isSuccess ? 'Aceder à plataforma' : 'OK'}
           </button>
         </div>
       </div>

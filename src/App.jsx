@@ -701,7 +701,7 @@ function PendingApproval({ user }) {
             }}
             className={`flex-1 ${BTN_BASE} w-full py-3`}
           >
-            Entender
+            OK
           </button>
         </div>
       </div>

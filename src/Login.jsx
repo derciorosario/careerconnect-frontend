@@ -23,8 +23,8 @@ export default function Login() {
 
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [mode, setMode] = useState('password');
+  const [otp, setOtp] = useState(searchParams.get('code') || '');
+  const [mode, setMode] = useState(searchParams.get('tab') === 'otp' ? 'otp' : 'password');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetSent, setResetSent] = useState(false);
@@ -33,14 +33,19 @@ export default function Login() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
+  const [otpSent, setOtpSent] = useState(!!searchParams.get('code'));
   const [testUsers, setTestUsers] = useState([]);
   const [testLoading, setTestLoading] = useState(false);
 
  
 
   // Limpa mensagens e estado de OTP ao trocar de tab
+  const firstModeRun = React.useRef(true);
   useEffect(() => {
+    if (firstModeRun.current) {
+      firstModeRun.current = false;
+      return;
+    }
     setError('');
     setOtp('');
     setOtpSent(false);

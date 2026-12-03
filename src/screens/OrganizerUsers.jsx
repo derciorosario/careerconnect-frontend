@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ccGetAllUsers, ccGetRegistrationConfig, ccSetUserStatus, ccDeleteUser, ccGetSessions, uploadClient } from '../api/client';
 import { Card, PersonRow, imgSrc, levelLabel } from '../ui';
+import UnverifiedUsersDialog from '../UnverifiedUsersDialog';
 
 // Normalise text for accent-insensitive search: lowercase and strip diacritics
 // so "Dercio" matches "Dércio" and vice-versa.
@@ -42,6 +43,7 @@ export const OrganizerUsers = ({ showToast }) => {
   const [actionId, setActionId] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [sessions, setSessions] = useState([]);
+  const [showUnverified, setShowUnverified] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -208,14 +210,23 @@ export const OrganizerUsers = ({ showToast }) => {
           <h2 className="text-[1.45rem] font-extrabold tracking-tight">Utilizadores</h2>
           <p className="text-ink-muted text-[.85rem] mt-1">Edita mentores e mentorados.</p>
         </div>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={refreshing || loading}
-          className={`${BTN} bg-surface2 text-ink shrink-0 disabled:opacity-50`}
-        >
-          {refreshing ? 'A actualizar...' : 'Actualizar'}
-        </button>
+        <div className="flex gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowUnverified(true)}
+            className={`${BTN} bg-amber-500/15 text-amber-600`}
+          >
+            Enviar verificação
+          </button>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+            className={`${BTN} bg-surface2 text-ink shrink-0 disabled:opacity-50`}
+          >
+            {refreshing ? 'A actualizar...' : 'Actualizar'}
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
@@ -429,6 +440,15 @@ export const OrganizerUsers = ({ showToast }) => {
             </button>
           </div>
         </div>
+      )}
+
+      {showUnverified && (
+        <UnverifiedUsersDialog
+          users={users}
+          onClose={() => setShowUnverified(false)}
+          onDone={load}
+          showToast={showToast}
+        />
       )}
     </>
   );

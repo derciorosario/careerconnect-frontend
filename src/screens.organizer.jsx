@@ -24,6 +24,7 @@ import {
   ccGetAllEvents, ccCreateEvent, ccUpdateEvent, ccDeleteEvent,
 } from './api/client';
 import { PersonRow, ProgressBar, Card, AnnouncementInput, Avatar, levelLabel } from './ui';
+import UnverifiedUsersDialog from './UnverifiedUsersDialog';
 
 // Organizer menu layout — DESKTOP ONLY.
 //   'top'  → horizontal pill bar at the top (current behaviour)
@@ -527,6 +528,7 @@ export const OrganizerReg = ({ showToast }) => {
   const [certSaving, setCertSaving] = useState(false);
   const [certNotifying, setCertNotifying] = useState(false);
   const [confirm, setConfirm] = useState(null); // { title, message, onConfirm }
+  const [showUnverified, setShowUnverified] = useState(false);
 
   const qrScannerRef = useRef(null);
   const handledRef = useRef(false);          // prevents duplicate decode callbacks
@@ -780,7 +782,14 @@ export const OrganizerReg = ({ showToast }) => {
 
   return (
     <>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setShowUnverified(true)}
+          className="rounded-full font-bold text-[.76rem] h-9 px-3.5 bg-amber-500/15 text-amber-600"
+        >
+          Enviar verificação de email
+        </button>
         <button
           type="button"
           onClick={handleRefresh}
@@ -972,6 +981,14 @@ export const OrganizerReg = ({ showToast }) => {
           message={confirm.message}
           onConfirm={confirm.onConfirm}
           onCancel={() => setConfirm(null)}
+        />
+      )}
+      {showUnverified && (
+        <UnverifiedUsersDialog
+          users={registrations.map((r) => r.user).filter(Boolean)}
+          onClose={() => setShowUnverified(false)}
+          onDone={loadRegistrations}
+          showToast={showToast}
         />
       )}
     </>

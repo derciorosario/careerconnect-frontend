@@ -786,7 +786,7 @@ export const OrganizerReg = ({ showToast }) => {
         <button
           type="button"
           onClick={() => setShowUnverified(true)}
-          className="rounded-full font-bold text-[.76rem] h-9 px-3.5 bg-amber-500/15 text-amber-600"
+          className="rounded-full font-bold mb-1 text-[.76rem] h-9 px-3.5 bg-amber-500/15 text-amber-600"
         >
           Enviar verificação de email
         </button>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ccGetAllUsers, ccGetRegistrationConfig, ccSetUserStatus, ccDeleteUser, ccGetSessions, uploadClient } from '../api/client';
 import { Card, PersonRow, imgSrc, levelLabel } from '../ui';
 import UnverifiedUsersDialog from '../UnverifiedUsersDialog';
+import CustomMessageDialog from '../CustomMessageDialog';
 
 // Normalise text for accent-insensitive search: lowercase and strip diacritics
 // so "Dercio" matches "Dércio" and vice-versa.
@@ -44,6 +45,7 @@ export const OrganizerUsers = ({ showToast }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [showUnverified, setShowUnverified] = useState(false);
+  const [showCustomMessage, setShowCustomMessage] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -211,6 +213,13 @@ export const OrganizerUsers = ({ showToast }) => {
           <p className="text-ink-muted text-[.85rem] mt-1">Edita mentores e mentorados.</p>
         </div>
         <div className="flex gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowCustomMessage(true)}
+            className={`${BTN} bg-surface2 text-ink`}
+          >
+            Enviar mensagem
+          </button>
           <button
             type="button"
             onClick={() => setShowUnverified(true)}
@@ -446,6 +455,15 @@ export const OrganizerUsers = ({ showToast }) => {
         <UnverifiedUsersDialog
           users={users}
           onClose={() => setShowUnverified(false)}
+          onDone={load}
+          showToast={showToast}
+        />
+      )}
+
+      {showCustomMessage && (
+        <CustomMessageDialog
+          users={users}
+          onClose={() => setShowCustomMessage(false)}
           onDone={load}
           showToast={showToast}
         />

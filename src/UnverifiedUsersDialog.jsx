@@ -2,9 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { ccResendVerification } from './api/client';
 import { Avatar } from './ui';
 
-// Dialog that lets the organizer pick which unverified users should receive a
-// fresh email-verification code. On success the email points the user to the
-// login page's "Código de confirmação" tab with their email pre-filled.
+// Dialog that lets the organizer pick which users should receive a fresh
+// email-verification code. The email points the user to the login page's
+// "Código de confirmação" tab with their email + code pre-filled.
 export const UnverifiedUsersDialog = ({ users, onClose, onDone, showToast }) => {
   const unverified = useMemo(
     () => (users || []).filter((u) => !u.emailVerified && u.role !== 'organizer'),

@@ -326,6 +326,7 @@ export const ccGetOrganizerDashboard = () => client.get('/organizer/dashboard');
 export const ccGetOrganizerRegistrations = (params) => client.get('/organizer/registrations', { params });
 export const ccApproveMentor = (data) => client.post('/organizer/approve-mentor', data);
 export const ccResendVerification = (data) => client.post('/organizer/resend-verification', data);
+export const ccSendCustomMessage = (data) => client.post('/organizer/send-message', data);
 export const ccGetOrganizerRounds = () => client.get('/organizer/rounds');
 export const ccGetOrganizerReports = () => client.get('/organizer/reports');
 

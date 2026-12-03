@@ -25,6 +25,7 @@ import {
 } from './api/client';
 import { PersonRow, ProgressBar, Card, AnnouncementInput, Avatar, levelLabel } from './ui';
 import UnverifiedUsersDialog from './UnverifiedUsersDialog';
+import CustomMessageDialog from './CustomMessageDialog';
 
 // Organizer menu layout — DESKTOP ONLY.
 //   'top'  → horizontal pill bar at the top (current behaviour)
@@ -529,6 +530,9 @@ export const OrganizerReg = ({ showToast }) => {
   const [certNotifying, setCertNotifying] = useState(false);
   const [confirm, setConfirm] = useState(null); // { title, message, onConfirm }
   const [showUnverified, setShowUnverified] = useState(false);
+  const [showCustomMessage, setShowCustomMessage] = useState(false);
+  const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'mentor' | 'mentee'
+  const [verifiedFilter, setVerifiedFilter] = useState('all'); // 'all' | 'verified' | 'unverified'
 
   const qrScannerRef = useRef(null);
   const handledRef = useRef(false);          // prevents duplicate decode callbacks
@@ -544,10 +548,14 @@ export const OrganizerReg = ({ showToast }) => {
       setRegistrations(regs);
 
       setPendingApprovals(
-        regs.filter((r) =>
-          (r.user?.role === 'mentor' && r.user?.mentorProfile?.approval === 'pending') ||
-          (r.user?.role === 'mentee' && r.user?.menteeProfile?.approval === 'pending')
-        )
+        regs.filter((r) => {
+          const approval = r.user?.role === 'mentor'
+            ? r.user?.mentorProfile?.approval
+            : r.user?.role === 'mentee'
+              ? r.user?.menteeProfile?.approval
+              : null;
+          return approval === 'pending' || approval === 'rejected';
+        })
       );
       return regs;
     } catch (err) {
@@ -657,9 +665,32 @@ export const OrganizerReg = ({ showToast }) => {
 
   const checkinBase = registrations.filter((reg) => !isPendingApproval(reg));
 
+  const matchesRole = (reg) =>
+    roleFilter === 'all' || reg.user?.role === roleFilter;
+
+  const matchesVerified = (reg) =>
+    verifiedFilter === 'all' ||
+    (verifiedFilter === 'verified' && reg.user?.emailVerified) ||
+    (verifiedFilter === 'unverified' && !reg.user?.emailVerified);
+
   const filteredRegs = checkinBase.filter((reg) =>
+    matchesRole(reg) &&
+    matchesVerified(reg) &&
     normalizeSearch(reg.user?.name).includes(normalizeSearch(search))
   );
+
+  const filteredPending = pendingApprovals.filter((reg) =>
+    matchesRole(reg) && matchesVerified(reg)
+  );
+
+  const countBy = (list) => ({
+    total: list.length,
+    mentor: list.filter((r) => r.user?.role === 'mentor').length,
+    mentee: list.filter((r) => r.user?.role === 'mentee').length,
+    unverified: list.filter((r) => !r.user?.emailVerified).length,
+  });
+  const checkinCounts = countBy(filteredRegs);
+  const pendingCounts = countBy(filteredPending);
 
   const performCheckIn = async (reg) => {
     if (!reg) return;
@@ -785,8 +816,15 @@ export const OrganizerReg = ({ showToast }) => {
       <div className="flex justify-end gap-2">
         <button
           type="button"
+          onClick={() => setShowCustomMessage(true)}
+          className="rounded-full font-bold text-[.76rem] h-9 px-3.5 bg-surface2 text-ink"
+        >
+          Enviar mensagem
+        </button>
+        <button
+          type="button"
           onClick={() => setShowUnverified(true)}
-          className="rounded-full font-bold mb-1 text-[.76rem] h-9 px-3.5 bg-amber-500/15 text-amber-600"
+          className="rounded-full font-bold text-[.76rem] h-9 px-3.5 bg-amber-500/15 text-amber-600"
         >
           Enviar verificação de email
         </button>
@@ -829,9 +867,36 @@ export const OrganizerReg = ({ showToast }) => {
       </Card>
 
       <Card>
-        <div className="flex justify-between items-center"><b>Pendentes de aprovação</b></div>
-        {pendingApprovals.length > 0 ? (
-          pendingApprovals.map((r) => (
+        <div className="flex flex-col gap-2 mb-3">
+          <div className="flex justify-between items-center gap-2">
+            <b>Pendentes de aprovação ({pendingCounts.total})</b>
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="rounded-full bg-surface2 text-ink text-[.76rem] font-semibold h-9 px-3 border-0 focus:outline-none"
+            >
+              <option value="all">Todos</option>
+              <option value="mentor">Mentores</option>
+              <option value="mentee">Mentorados</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[.72rem] text-ink-muted">
+            <span className="rounded-full bg-surface2 px-2.5 py-[3px]">Mentores: {pendingCounts.mentor}</span>
+            <span className="rounded-full bg-surface2 px-2.5 py-[3px]">Mentorados: {pendingCounts.mentee}</span>
+            <span className="rounded-full bg-amber-500/15 text-amber-600 px-2.5 py-[3px]">Não verificados: {pendingCounts.unverified}</span>
+            <select
+              value={verifiedFilter}
+              onChange={(e) => setVerifiedFilter(e.target.value)}
+              className="rounded-full bg-surface2 text-ink text-[.72rem] font-semibold h-7 px-2.5 border-0 focus:outline-none"
+            >
+              <option value="all">Todos os emails</option>
+              <option value="verified">Verificados</option>
+              <option value="unverified">Não verificados</option>
+            </select>
+          </div>
+        </div>
+        {filteredPending.length > 0 ? (
+          filteredPending.map((r) => (
             <div
               key={r.id}
               className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mt-3 cursor-pointer"
@@ -844,15 +909,49 @@ export const OrganizerReg = ({ showToast }) => {
                   : `Mentor · ${r.user?.mentorProfile?.company || '-'}`}
                 photoUrl={r.user?.photo_url}
               />
-              {!r.user?.emailVerified && (
-                <span className="rounded-full font-bold text-[.68rem] h-6 px-2.5 bg-amber-500/15 text-amber-600 whitespace-nowrap shrink-0">
-                  Email não verificado
+              {(r.user?.role === 'mentor' ? r.user?.mentorProfile?.approval : r.user?.menteeProfile?.approval) === 'rejected' && (
+                <span className="rounded-full font-bold text-[.68rem] h-6 px-2.5 bg-red-500/15 text-red-600 whitespace-nowrap shrink-0">
+                  Rejeitado
                 </span>
               )}
+             
               <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
+                 {!r.user?.emailVerified && (
+                <span className="rounded-full font-bold text-[.68rem] h-6 px-2.5 bg-amber-500/15 text-amber-600 whitespace-nowrap shrink-0">
+                  Não verificado
+                </span>
+              )}
                 <p className="text-[.75rem] text-ink-muted whitespace-nowrap">
                   {r.created_at ? new Date(r.created_at).toLocaleString('pt-PT') : '–'}
                 </p>
+                <button
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if ((r.user?.role === 'mentor' ? r.user?.mentorProfile?.approval : r.user?.menteeProfile?.approval) === 'rejected') return;
+                    setConfirm({
+                      title: 'Rejeitar candidatura',
+                      message: `Tem a certeza que deseja rejeitar a candidatura de ${r.user?.name || 'este utilizador'}?`,
+                      onConfirm: async () => {
+                        setConfirm(null);
+                        try {
+                          await ccApproveMentor({ mentor_id: r.user_id, action: 'reject' });
+                          setPendingApprovals((prev) => prev.map((x) =>
+                            x.id === r.id
+                              ? { ...x, user: { ...x.user, [x.user?.role === 'mentor' ? 'mentorProfile' : 'menteeProfile']: { ...(x.user?.[x.user?.role === 'mentor' ? 'mentorProfile' : 'menteeProfile'] || {}), approval: 'rejected' } } }
+                              : x
+                          ));
+                          showToast('Candidatura rejeitada.');
+                        } catch (err) {
+                          showToast(err.response?.data?.message || 'Erro ao rejeitar.');
+                        }
+                      },
+                    });
+                  }}
+                  className={`rounded-full font-bold text-[.82rem] h-10 px-4 bg-red-500 text-white ${(r.user?.role === 'mentor' ? r.user?.mentorProfile?.approval : r.user?.menteeProfile?.approval) === 'rejected' ? 'opacity-40 cursor-not-allowed' : ''}`}
+                  disabled={(r.user?.role === 'mentor' ? r.user?.mentorProfile?.approval : r.user?.menteeProfile?.approval) === 'rejected'}
+                >
+                  Rejeitar
+                </button>
                 <button
                   onClick={async (e) => {
                     e.stopPropagation();
@@ -888,19 +987,40 @@ export const OrganizerReg = ({ showToast }) => {
       </Card>
 
       <Card>
-        <div className="flex items-center justify-between mb-3.5 gap-2">
-          <b>Check-in ({checkinBase.filter((r) => r.status === 'present').length}/{checkinBase.length})</b>
-          <button
-            onClick={startScanner}
-            disabled={scanning}
-            className="rounded-full font-bold text-[.76rem] h-[34px] px-3.5 bg-primary-500 text-white disabled:opacity-50"
+        <div className="flex items-center justify-between mb-2 gap-2">
+          <b>Check-in ({filteredRegs.filter((r) => r.status === 'present').length}/{checkinCounts.total})</b>
+          <div className="flex items-center gap-2">
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="rounded-full bg-surface2 text-ink text-[.76rem] font-semibold h-[34px] px-3 border-0 focus:outline-none"
+            >
+              <option value="all">Todos</option>
+              <option value="mentor">Mentores</option>
+              <option value="mentee">Mentorados</option>
+            </select>
+            <button
+              onClick={startScanner}
+              disabled={scanning}
+              className="rounded-full font-bold text-[.76rem] h-[34px] px-3.5 bg-primary-500 text-white disabled:opacity-50"
+            >
+              Escanear QR
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[.72rem] text-ink-muted mb-3.5">
+          <span className="rounded-full bg-surface2 px-2.5 py-[3px]">Mentores: {checkinCounts.mentor}</span>
+          <span className="rounded-full bg-surface2 px-2.5 py-[3px]">Mentorados: {checkinCounts.mentee}</span>
+          <span className="rounded-full bg-amber-500/15 text-amber-600 px-2.5 py-[3px]">Não verificados: {checkinCounts.unverified}</span>
+          <select
+            value={verifiedFilter}
+            onChange={(e) => setVerifiedFilter(e.target.value)}
+            className="rounded-full bg-surface2 text-ink text-[.72rem] font-semibold h-7 px-2.5 border-0 focus:outline-none"
           >
-            Escanear QR
-          </button>
-          {/** Leave it hidden */}
-          <button onClick={handleWalkIn} className="rounded-full hidden font-bold text-[.76rem] h-[34px] px-3.5 bg-surface2 text-ink">
-            + Walk-in
-          </button>
+            <option value="all">Todos os emails</option>
+            <option value="verified">Verificados</option>
+            <option value="unverified">Não verificados</option>
+          </select>
         </div>
         <input
           value={search}
@@ -931,7 +1051,7 @@ export const OrganizerReg = ({ showToast }) => {
               <span className="whitespace-nowrap text-[.82rem]">{reg.user?.name || '–'}</span>
               {!reg.user?.emailVerified && (
                 <span className="rounded-full font-bold text-[.66rem] h-5 px-2 bg-amber-500/15 text-amber-600 whitespace-nowrap">
-                  Email não verificado
+                  Não verificado
                 </span>
               )}
             </div>
@@ -987,6 +1107,14 @@ export const OrganizerReg = ({ showToast }) => {
         <UnverifiedUsersDialog
           users={registrations.map((r) => r.user).filter(Boolean)}
           onClose={() => setShowUnverified(false)}
+          onDone={loadRegistrations}
+          showToast={showToast}
+        />
+      )}
+      {showCustomMessage && (
+        <CustomMessageDialog
+          users={registrations.map((r) => r.user).filter(Boolean)}
+          onClose={() => setShowCustomMessage(false)}
           onDone={loadRegistrations}
           showToast={showToast}
         />

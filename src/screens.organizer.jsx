@@ -342,7 +342,7 @@ export const OrganizerLive = ({
         const statusLabel = round.status === 'running' ? 'A decorrer' : round.status === 'done' ? 'Concluída' : round.status === 'paused' ? 'Em pausa' : 'Planeada';
         return (
           <Card key={round.id}>
-            <div className="flex items-center justify-between mb-3.5">
+            <div className="flex items-center justify-between mb-3.5 show_in_print">
               <b>Ronda {round.round_no}{round.break_no ? ` · Intervalo ${round.break_no}` : ''}</b>
               <span className="text-[.72rem] font-semibold text-ink-muted">{statusLabel}</span>
             </div>

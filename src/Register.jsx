@@ -76,6 +76,26 @@ export default function Register() {
   const [error, setError] = useState('');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const isNetworkError = (err) =>
+    !navigator.onLine ||
+    !err.response ||
+    err.code === 'ERR_NETWORK' ||
+    err.message === 'Network Error';
+
+  const OFFLINE_MESSAGE = 'Sem ligação à internet. Verifique a sua ligação e tente novamente.';
 
   useEffect(() => {
     let cancelled = false;
@@ -183,7 +203,11 @@ export default function Register() {
         setError(response.data.message || 'Registo concluído.');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Erro no registo. Tente novamente.');
+      if (isNetworkError(err)) {
+        setError(OFFLINE_MESSAGE);
+      } else {
+        setError(err.response?.data?.message || 'Erro no registo. Tente novamente.');
+      }
     } finally {
       setLoading(false);
     }
@@ -210,7 +234,11 @@ export default function Register() {
         setDialog('mentee-success');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Código de verificação inválido.');
+      if (isNetworkError(err)) {
+        setError(OFFLINE_MESSAGE);
+      } else {
+        setError(err.response?.data?.message || 'Código de verificação inválido.');
+      }
     } finally {
       setLoading(false);
     }
@@ -221,8 +249,8 @@ export default function Register() {
     try {
       await ccResendEmailOTP({ email: form.email });
       setError(NotifyWithWhastapp ? 'Código reenviado por email e WhatsApp.' : 'Código reenviado por email.');
-    } catch {
-      setError('Erro ao reenviar código.');
+    } catch (err) {
+      setError(isNetworkError(err) ? OFFLINE_MESSAGE : 'Erro ao reenviar código.');
     } finally {
       setLoading(false);
     }
@@ -417,8 +445,8 @@ export default function Register() {
             <button type="button" onClick={() => setStep(1)} className={`flex-1 ${BTN_GHOST} text-center py-3.5 rounded-full border-line text-ink hover:bg-surface2`}>
               Voltar
             </button>
-            <button className={`flex-1 ${BTN_BASE}`} type="submit" disabled={loading}>
-              {loading ? 'A criar conta...' : 'Criar conta'}
+            <button className={`flex-1 ${BTN_BASE}`} type="submit" disabled={loading || !isOnline}>
+              {loading ? 'A criar conta...' : !isOnline ? 'Sem internet' : 'Criar conta'}
             </button>
           </div>
           <p className="text-center text-[.85rem] text-ink-muted mt-4">Voltar atrás? <Link to="/" className="text-primary-500 font-semibold">Página inicial</Link></p>
@@ -449,7 +477,7 @@ export default function Register() {
             Voltar
           </button>
           <button className={`flex-1 ${BTN_BASE}`} type="submit" disabled={loading || !otp}>
-            {loading ? 'A verificar...' : 'Verificar email'}
+            {loading ? 'A verificar...' : !isOnline ? 'Sem internet' : 'Verificar email'}
           </button>
         </div>
         <p className="text-center text-[.85rem] text-ink-muted mt-3">
@@ -526,6 +554,12 @@ export default function Register() {
           <div className="h-[18px] w-[1px] bg-gray-500 rounded-4xl"></div>
           <a href="https://tecnicol.co.mz" target="_blank" rel="noreferrer"><img src={mainLogo} alt="Tecnicol" className="h-9 md:h-10 w-auto" /></a>
         </div>
+        {!isOnline && (
+          <div className="mb-4 flex items-start gap-2 rounded-field border-2 border-amber-300 bg-amber-50 px-3.5 py-3 text-amber-800">
+            <span className="text-lg leading-none">⚠️</span>
+            <p className="text-[.85rem] font-semibold leading-snug">{OFFLINE_MESSAGE}</p>
+          </div>
+        )}
         {step === 1 ? renderScreen1() : step === 2 ? renderScreen2() : renderScreen3()}
       </div>
       {renderDialog()}

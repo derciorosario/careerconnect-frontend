@@ -89,6 +89,7 @@ export const OrganizerUsers = ({ showToast }) => {
     setEditing(u);
     setForm({
       name: u.name || '',
+      email: u.email || '',
       phone: u.phone || '',
       linkedin_url: u.linkedin_url || '',
       photo_url: u.photo_url || '',
@@ -129,6 +130,7 @@ export const OrganizerUsers = ({ showToast }) => {
     try {
       const fd = new FormData();
       fd.append('name', form.name);
+      fd.append('email', form.email);
       fd.append('phone', form.phone);
       fd.append('linkedin_url', form.linkedin_url || '');
       if (form.photoFile) fd.append('photo', form.photoFile);
@@ -316,6 +318,13 @@ export const OrganizerUsers = ({ showToast }) => {
             <div className="mb-3">
               <label className="block text-[.78rem] font-semibold mb-1">Nome</label>
               <input value={form.name} onChange={(e) => set('name', e.target.value)} className={FIELD} />
+            </div>
+            <div className="mb-3">
+              <label className="block text-[.78rem] font-semibold mb-1">Email</label>
+              <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className={FIELD} />
+              {editing.email !== form.email && (
+                <p className="text-[.72rem] text-amber-600 mt-1">Ao alterar o email, o utilizador terá de o verificar novamente.</p>
+              )}
             </div>
             <div className="mb-3">
               <label className="block text-[.78rem] font-semibold mb-1">Telemóvel (WhatsApp)</label>
